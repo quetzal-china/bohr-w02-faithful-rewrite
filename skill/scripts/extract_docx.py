@@ -395,6 +395,8 @@ def extract_docx(docx_path: Path, expected_sha256: str | None = None) -> dict[st
                 for j in range(i + 1, min(len(paragraphs), i + 3))
                 if paragraphs[j]["text"]
             ]
+            prev_context = ctx_before[-1] if ctx_before else ""
+            next_context = ctx_after[0] if ctx_after else ""
             targets[tid] = {
                 "item_id": tid,
                 "location": f"paragraph[{p['paragraph_index']}]",
@@ -406,6 +408,8 @@ def extract_docx(docx_path: Path, expected_sha256: str | None = None) -> dict[st
                 "yellow_highlights": [h["text"] for h in p["highlights"] if h["is_yellow"]],
                 "comments": p["comments"],
                 "brief_notes": [],
+                "prev_context": prev_context,
+                "next_context": next_context,
                 "context_before": ctx_before,
                 "context_after": ctx_after,
             }
@@ -419,14 +423,28 @@ def extract_docx(docx_path: Path, expected_sha256: str | None = None) -> dict[st
                 "sha256": sha256_text(cand["raw_text"]),
                 "yellow_highlights": [h["text"] for h in cand["highlights"] if h["is_yellow"]],
                 "brief_notes": [],
+                "prev_context": "",
+                "next_context": "",
                 "context_before": [],
                 "context_after": [],
             }
 
-    # Attach brief notes
+    # Attach brief notes and build unified per-item editorial_brief
     for tid, notes in brief_notes_by_id.items():
         if tid in targets:
             targets[tid]["brief_notes"] = notes
+
+    for tid, t_obj in targets.items():
+        brief_parts: list[str] = []
+        if t_obj["brief_notes"]:
+            brief_parts.append("TableBrief: " + " ; ".join(t_obj["brief_notes"]))
+        for cm in t_obj["comments"]:
+            anchor = f" (on: {cm['anchored_text']})" if cm.get("anchored_text") else ""
+            brief_parts.append(f"Comment#{cm['comment_id']}({cm.get('author', '')}){anchor}: {cm['text']}")
+        if t_obj["yellow_highlights"]:
+            brief_parts.append("YellowHighlights: " + " || ".join(t_obj["yellow_highlights"]))
+        t_obj["editorial_brief"] = " | ".join(brief_parts)
+        t_obj["global_editorial_requirements"] = author_requirements
 
     ordered_ids = sorted(targets.keys(), key=lambda x: int(x[1:]) if x[1:].isdigit() else 999)
     ordered_targets = [targets[tid] for tid in ordered_ids]
@@ -486,8 +504,8 @@ def render_summary(data: dict[str, Any]) -> str:
     lines.append("=== EDITABLE TARGETS (ONLY THESE MAY BE MODIFIED) ===")
     for t in data["targets"]:
         lines.append(f"--- {t['item_id']} ({t['location']}) ---")
-        if t["context_before"]:
-            lines.append(f"  [Context Before] {t['context_before'][-1][:200]}")
+        if t.get("prev_context"):
+            lines.append(f"  [Prev Context (Read-Only)] {t['prev_context'][:500]}")
         lines.append(f"  [Original] {t['clean_text']}")
         if t["yellow_highlights"]:
             lines.append(f"  [Yellow Highlights] {' || '.join(t['yellow_highlights'])}")
@@ -499,11 +517,11 @@ def render_summary(data: dict[str, Any]) -> str:
         if t["comments"]:
             for cm in t["comments"]:
                 anchor = f" (on: {cm['anchored_text']})" if cm["anchored_text"] else ""
-                lines.append(f"  [Comment #{cm['comment_id']} {cm['author']}]{anchor}: {cm['text']}")
+                lines.append(f"  [Word Comment #{cm['comment_id']} {cm['author']}]{anchor}: {cm['text']}")
         if t["brief_notes"]:
-            lines.append(f"  [Brief Notes] {' ; '.join(t['brief_notes'])}")
-        if t["context_after"]:
-            lines.append(f"  [Context After] {t['context_after'][0][:200]}")
+            lines.append(f"  [Table/Brief Constraints] {' ; '.join(t['brief_notes'])}")
+        if t.get("next_context"):
+            lines.append(f"  [Next Context (Read-Only)] {t['next_context'][:500]}")
         lines.append("")
     return "\n".join(lines)
 

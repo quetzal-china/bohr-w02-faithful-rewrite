@@ -424,3 +424,73 @@ def test_cli_pipeline_subprocess(tmp_path: Path) -> None:
     assert final_res["status"] == "success"
     assert report_path.is_file()
 
+
+def test_catch_residual_prefix_and_unaddressed_comment(tmp_path: Path) -> None:
+    """Verify residual [E01]/E02: prefix and unaddressed Word comments are hard-blocked."""
+    docx_path = build_synthetic_docx(tmp_path / "C01_prefix_comment.docx")
+    extracted = extract_mod.extract_docx(docx_path)
+    rewrites = _make_good_rewrites(extracted)
+
+    for item in rewrites["items"]:
+        if item["item_id"] == "E02":
+            item["rewritten_text"] = "[E02] 本方案计划在二期样机中验证最小 15 mm 裂纹识别能力，待冻结验收阈值暂定为检出率 92.5% [1]。"
+            item["comment_addressed"] = False
+        if item["item_id"] == "E03":
+            item["rewritten_text"] = "E03: 随海拔升高，比叶面积显著降低（p < 0.05），而种子质量表现为例外；零模型比较提示该格局可能与环境过滤相关 [2, 3]。"
+
+    audit = audit_mod.audit_fidelity(extracted, rewrites, case_id="C01")
+    assert audit["overall_status"] == "FAIL"
+    e02 = next(c for c in audit["checklist"] if c["item_id"] == "E02")
+    e03 = next(c for c in audit["checklist"] if c["item_id"] == "E03")
+    assert any("residual_target_prefix" in e for e in e02["hard_errors"])
+    assert any("word_comment_unaddressed" in e for e in e02["hard_errors"])
+    assert any("residual_target_prefix" in e for e in e03["hard_errors"])
+
+
+def test_context_brief_aggregation_and_ai_cliche_warnings(tmp_path: Path) -> None:
+    """Verify prev/next context + comments/table brief aggregation and expanded AI cliché warnings."""
+    docx_path = build_synthetic_docx(tmp_path / "C01_ctx_cliche.docx")
+    extracted = extract_mod.extract_docx(docx_path)
+    by_id = {t["item_id"]: t for t in extracted["targets"]}
+
+    # Verify prev_context, next_context, editorial_brief, and global_editorial_requirements
+    assert "引言上下文（未编号，只读锁定）" in by_id["E01"]["prev_context"]
+    assert "15 mm" in by_id["E01"]["next_context"]
+    assert "TableBrief:" in by_id["E02"]["editorial_brief"]
+    assert "Comment#2" in by_id["E02"]["editorial_brief"]
+    assert "YellowHighlights:" in by_id["E02"]["editorial_brief"]
+    assert len(by_id["E02"]["global_editorial_requirements"]) >= 1
+
+    summary_txt = extract_mod.render_summary(extracted)
+    assert "[Prev Context (Read-Only)]" in summary_txt
+    assert "[Next Context (Read-Only)]" in summary_txt
+    assert "[Word Comment #2" in summary_txt
+    assert "[Table/Brief Constraints]" in summary_txt
+
+    # Verify expanded bilingual AI clichés trigger precise warnings when action != keep
+    rewrites = _make_good_rewrites(extracted)
+    for item in rewrites["items"]:
+        if item["item_id"] == "E02":
+            item["rewritten_text"] = (
+                "不仅如此，本方案计划在二期样机中验证最小 15 mm 裂纹识别能力，"
+                "待冻结验收阈值暂定为检出率 92.5% [1]，为叶片巡检提供了重要参考。"
+            )
+        if item["item_id"] == "E04":
+            item["rewritten_text"] = (
+                "It is worth noting that in a constructed example (Lin et al., 2021), "
+                "students self-reported switching to L1 to clarify 3 formulas, which plays a pivotal role "
+                "and underscores the importance of this illustrative dialogue within this sample."
+            )
+
+    audit = audit_mod.audit_fidelity(extracted, rewrites, case_id="C01")
+    assert audit["overall_status"] == "PASS"  # clichés warn without overriding semantic pass
+    e02 = next(c for c in audit["checklist"] if c["item_id"] == "E02")
+    e04 = next(c for c in audit["checklist"] if c["item_id"] == "E04")
+    assert "不仅如此" in e02["ai_patterns_remaining"]
+    assert any("提供了重要参考" in h for h in e02["ai_patterns_remaining"])
+    assert any("ai_cliches_remaining" in w for w in e02["warnings"])
+    assert any("worth noting" in h for h in e04["ai_patterns_remaining"])
+    assert any("pivotal role" in h for h in e04["ai_patterns_remaining"])
+    assert any("underscores the importance" in h for h in e04["ai_patterns_remaining"])
+
+

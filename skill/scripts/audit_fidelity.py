@@ -109,19 +109,33 @@ DIRECTION_PAIRS: list[tuple[tuple[str, ...], tuple[str, ...], str]] = [
 EXCEPTION_MARKERS_ZH = ("例外", "除外", "并非", "零模型", "相反")
 EXCEPTION_MARKERS_EN = (r"\bexception\b", r"\bexcept\b", r"\bnull\s+model\b", r"\bnot\s+only\b", r"\bcontrary\b")
 
+# --- Residual target prefix pattern (must NOT appear in drop-in rewritten_text) ---
+RESIDUAL_PREFIX_RE = re.compile(
+    r"^\s*(?:[\[【(（]\s*E0?\d+\s*[\]】)）]\s*[:：.、\-—\s]*|E0?\d+\s*[:：.、\-—\s]+)"
+)
+
 # --- AI cliché patterns (warning only) ---
 AI_CLICHES_ZH = (
-    "值得注意的是", "综上所述", "显而易见", "不容忽视", "至关重要", "赋能",
-    "新范式", "全方位", "深远意义", "具有重要的理论与实践意义",
-    "奠定了坚实基础", "进一步凸显了", "毋庸置疑", "总而言之", "不言而喻",
+    "值得注意的是", "综上所述", "显而易见", "不容忽视", "至关重要", "不仅如此",
+    "不可否认", "赋能", "新范式", "全方位", "深远意义",
+    "具有重要的理论与实践意义", "奠定了坚实基础", "进一步凸显了",
+    "毋庸置疑", "总而言之", "不言而喻", "与此同时，需要指出的是",
+)
+AI_CLICHES_ZH_REGEX = (
+    r"为[^，。；]{1,20}提供了(?:重要参考|新视角|理论依据|有力支撑)",
+    r"显著推动了[^，。；]{1,20}的范式",
+    r"显著提升了[^，。；]{1,20}的范式",
+    r"在一定程度上彰显了",
 )
 AI_CLICHES_EN = (
-    r"\bit\s+is\s+worth\s+noting\b", r"\bdelve\s+into\b", r"\btapestry\b",
-    r"\bpivotal\s+role\b", r"\bunderscores?\s+the\s+importance\b",
-    r"\bserves?\s+as\s+a\s+testament\b", r"\bin\s+conclusion\b",
+    r"\bit\s+is\s+worth\s+noting(?:\s+that)?\b", r"\bdelve(?:s|d|ing)?\s+into\b", r"\btapestry\b",
+    r"\bplays?\s+a\s+pivotal\s+role\b", r"\bpivotal\s+role\b",
+    r"\bunderscores?\s+the\s+importance(?:\s+of)?\b",
+    r"\bserves?\s+as\s+a\s+testament(?:\s+to)?\b", r"\bin\s+conclusion\b",
     r"\bholistic\b", r"\bgroundbreaking\b", r"\bparadigm\s+shift\b",
-    r"\bsheds?\s+light\s+on\b", r"\bmultifaceted\b", r"\bever-evolving\b",
-    r"\bseamless(?:ly)?\b",
+    r"\bsheds?\s+(?:valuable\s+)?light\s+on\b", r"\bmultifaceted\b", r"\bever-evolving\b",
+    r"\bseamless(?:ly)?\b", r"\bpaves?\s+the\s+way\s+for\b",
+    r"\ba\s+nuanced\s+understanding\s+of\b",
 )
 
 
@@ -292,8 +306,16 @@ def check_direction_and_exceptions(orig: str, rew: str) -> tuple[bool, list[str]
 
 
 def scan_ai_cliches(orig: str, rew: str) -> tuple[list[str], list[str]]:
-    orig_hits = _find_hits(orig, AI_CLICHES_ZH, AI_CLICHES_EN)
-    rew_hits = _find_hits(rew, AI_CLICHES_ZH, AI_CLICHES_EN)
+    def _scan_one(text: str) -> list[str]:
+        hits = _find_hits(text, AI_CLICHES_ZH, AI_CLICHES_EN)
+        for pat in AI_CLICHES_ZH_REGEX:
+            m = re.search(pat, text)
+            if m and m.group(0) not in hits:
+                hits.append(m.group(0))
+        return hits
+
+    orig_hits = _scan_one(orig)
+    rew_hits = _scan_one(rew)
     removed = [h for h in orig_hits if h not in rew_hits]
     remaining = rew_hits
     return removed, remaining
@@ -389,10 +411,35 @@ def audit_fidelity(
         rew_text = str(entry.get("rewritten_text", "")).strip()
         action = str(entry.get("action", "rewrite")).strip().lower()
         rationale = str(entry.get("rationale", "")).strip()
-        comment_addressed = entry.get("comment_addressed", bool(t.get("comments")))
+        has_comments = bool(t.get("comments"))
+        raw_comment_addressed = entry.get("comment_addressed", None)
+        if raw_comment_addressed is None:
+            comment_addressed: Any = (not has_comments)
+        else:
+            comment_addressed = raw_comment_addressed
 
         if not rew_text:
             hard_errors.append("empty_rewritten_text")
+
+        # Drop-in replacement check: no residual [E01] / E01: prefix
+        m_prefix = RESIDUAL_PREFIX_RE.match(rew_text)
+        if m_prefix:
+            hard_errors.append(
+                f"residual_target_prefix: rewritten_text starts with '{m_prefix.group(0).strip()}'; "
+                "must be 100% drop-in pasteable without target ID prefix"
+            )
+
+        # Native Word comment check: must explicitly address attached comments
+        if has_comments:
+            addressed_ok = (
+                (isinstance(comment_addressed, bool) and comment_addressed is True)
+                or (isinstance(comment_addressed, str) and bool(comment_addressed.strip()))
+            )
+            if not addressed_ok or not rationale:
+                hard_errors.append(
+                    f"word_comment_unaddressed: target has {len(t['comments'])} native Word comment(s); "
+                    "must set comment_addressed=true (or response text) and explain response in rationale"
+                )
 
         # Keep-original handling (especially C01/E01)
         is_identical = rew_text == orig_text.strip()

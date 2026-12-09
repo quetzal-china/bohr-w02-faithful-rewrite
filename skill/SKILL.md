@@ -34,21 +34,22 @@ Read `/app/work/docx_summary.txt` (and `/app/work/docx_extracted.json` if table 
 - Every numbered target (`E01`–`E08` for fixed cases; `E01`–`E09` for public dev case) is extracted with its `clean_text`, `yellow_highlights`, `comments`, `brief_notes`, and surrounding `context_before`/`context_after`.
 - All unnumbered paragraphs are recorded as read-only locked context and MUST NOT be edited.
 
-## Step 2: Diagnose & Draft Faithful Rewrites
+## Step 2: Diagnose & Draft Faithful Rewrites (Surgical Micro-Edit + Discourse Cohesion)
 
 For each numbered target (`E01`..`E08`/`E09`) in order, follow `references/FIDELITY_REWRITE_RUBRIC.md`:
-1. **Read full context + author requirements + Word comments + yellow highlights**:
-   - Yellow highlights locate the specific AI-style wording; you may adjust sentence flow within that numbered paragraph only.
-   - Match the manuscript's language (`zh` or `en`), genre (engineering report, ecology paper, EMI linguistics paper, etc.), and terminology.
+1. **Read full aggregated brief (`editorial_brief` + `prev_context` + `next_context`)**:
+   - Check every attached Word comment, table/brief constraint, and yellow highlight before drafting.
+   - **Surgical Micro-Edit + Discourse Cohesion**: focus edits on the yellow-highlighted problems and commented defects; preserve the author's disciplinary register and seamless transition with `prev_context` and `next_context`. Do NOT gratuitously shatter well-formed sentences or rewrite clean clauses just to look different.
 2. **Decide action (`keep` | `light_edit` | `rewrite`)**:
-   - **C01/E01 rule**: if the original sentence already states the technical route and unexecuted status clearly, you may set `action: "keep"` with `rewritten_text` identical to `original_text` and explain why in `rationale`, or apply an equivalent light edit with real clarity gain.
-   - For all other targets, eliminate AI clichés, empty grand openings, redundant trend restatements, mechanical parallelism, and defensive meta-discourse via sentence splitting, reordering, and concrete phrasing — never mere synonym swapping.
-3. **Protect all six fidelity red lines**:
-   - Preserve every number, percentage, unit, year, statistical symbol, and comparison baseline.
-   - Preserve every citation (`[1]`, `[1-3]`, `(Author et al., 2023)`) and keep it attached to the exact claim it supports.
-   - Never turn a plan, conceptual proposal, pending-freeze threshold, or constructed example into a completed/empirical study.
-   - Never upgrade descriptive/correlational/self-reported statements into causal or universal claims, and never flip comparison directions or drop exceptions/null-model contrasts.
-   - Never invent missing facts; if evidence is missing or ambiguous in the source, flag it in `uncertainties` and `needs_review: true`.
+   - **Prefer `keep` for already-clear targets (especially `C01/E01`)**: if the original sentence already conveys the technical route/status clearly without AI fluff, set `action: "keep"` with `rewritten_text == original_text` and state why in `rationale` (or use `light_edit` only when it genuinely increases information density without semantic drift).
+   - For AI-flawed targets, remove empty grand openings, redundant trend restatements, mechanical parallelism, and meta-discourse (`值得注意的是`, `综上所述`, `不仅如此`, `为……提供了重要参考`, `it is worth noting that`, `plays a pivotal role`, `delve into`, `underscores the importance of`) while keeping every substantive proposition intact.
+3. **Drop-in Replacement & Six Fidelity Red Lines**:
+   - Output **100% drop-in pasteable text** — NEVER leave `[E01]` / `E01:` prefixes in `rewritten_text`.
+   - Preserve every number, percentage, unit, year, statistical symbol, comparison baseline, and necessary sub-item/exception.
+   - Preserve every citation (`[1]`, `[1-3]`, `(Author et al., 2023)`) attached to its exact original claim.
+   - Never upgrade plans, conceptual proposals, pending-freeze thresholds, hypotheses, or constructed examples into completed/empirical conclusions.
+   - Never upgrade descriptive/correlational/self-reported claims into causal or universal claims, and never flip directions or drop null-model/exception anchors.
+   - Explicitly confirm every attached Word comment is addressed (`comment_addressed: true` + concrete `rationale`). Never invent missing facts; flag ambiguities in `uncertainties` and `needs_review: true`.
 
 Write your candidate rewrites to `/app/work/rewrites.json`:
 
