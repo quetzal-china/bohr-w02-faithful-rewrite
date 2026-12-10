@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1200" height="500" viewBox="0 0 1200 500" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+<title id="t">W02 · From Word markup to a checked rewrite</title>
+<desc id="d">Extract the numbered passages and their editorial briefs, draft only within the marked scope, and run a strict fidelity audit. Hard errors return to the draft by item ID. The writer emits result.json and report.md.</desc>
+<defs>
+  <filter id="lift" x="-8%" y="-10%" width="116%" height="125%"><feGaussianBlur in="SourceAlpha" stdDeviation="3"/><feOffset dy="3"/><feComponentTransfer><feFuncA type="linear" slope=".09"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#476274"/></marker>
+  <marker id="back" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#087D73"/></marker>
+</defs>
+<rect x="1" y="1" width="1198" height="498" rx="16" fill="#FAFBFC" stroke="#E2E8F0" stroke-width="1.5"/>
+<g font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14" fill="#21685F">
+  <text x="38" y="46">W02 / WORKFLOW</text><text x="1162" y="46" text-anchor="end">PYTHON STDLIB</text>
+</g>
+<text x="36" y="90" fill="#14283A" font-size="36" font-weight="700">From Word markup to a checked rewrite</text>
+<path d="M36 110H1164" stroke="#CFD9DF"/>
+<g fill="#FFF" stroke="#D7E1E6" filter="url(#lift)">
+  <rect x="36" y="132" width="348" height="168" rx="12"/><rect x="426" y="132" width="348" height="168" rx="12"/><rect x="816" y="132" width="348" height="168" rx="12"/>
+</g>
+<g font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14" font-weight="700">
+  <text x="56" y="159" fill="#087568">01 / EXTRACT</text><text x="446" y="159" fill="#526185">02 / DRAFT</text><text x="836" y="159" fill="#935C22">03 / AUDIT</text>
+</g>
+<g font-size="23" fill="#182C3A" font-weight="650">
+  <text x="56" y="194">Locate the brief</text><text x="446" y="194">Edit by target ID</text><text x="836" y="194">Check each claim</text>
+</g>
+<g font-size="16" fill="#465968">
+  <text x="56" y="222">Collect highlights and comments.</text><text x="56" y="243">Hash the locked paragraphs.</text>
+  <text x="446" y="222">Keep, lightly edit, or rewrite.</text><text x="446" y="243">Retain the author’s claim strength.</text>
+  <text x="836" y="222">Bind numbers and citations.</text><text x="836" y="243">Check status, scope, and direction.</text>
+</g>
+<rect x="56" y="258" width="202" height="27" rx="6" fill="#DDF4ED"/><rect x="446" y="258" width="174" height="27" rx="6" fill="#EBEEF7"/><rect x="836" y="258" width="224" height="27" rx="6" fill="#F9EEDB"/>
+<g font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="15">
+  <text x="72" y="277" fill="#155E56">extract_docx.py</text><text x="462" y="277" fill="#415374">rewrites.json</text><text x="852" y="277" fill="#74461F">audit_fidelity.py</text>
+</g>
+<g fill="none" stroke="#476274" stroke-width="2" marker-end="url(#arrow)">
+  <path d="M386 208H420"/><path d="M776 208H810"/><path d="M1115 301V371"/>
+</g>
+<path d="M931 301V338H605V304" fill="none" stroke="#087D73" stroke-width="2" marker-end="url(#back)"/>
+<rect x="636" y="324" width="263" height="27" rx="13" fill="#E3F2EE"/>
+<text x="767" y="342" text-anchor="middle" font-size="14" fill="#125F57">Hard error · revise flagged item</text>
+<text x="1130" y="343" font-size="14" fill="#395E56">Pass</text>
+<rect x="36" y="376" width="1128" height="90" rx="12" fill="#122E38"/>
+<g fill="#E8FAF7"><text x="57" y="405" font-size="13" letter-spacing="1.4">OUTPUT CONTRACT</text><text x="56" y="439" font-size="22" font-weight="600">Drop-in text + fidelity checklist</text></g>
+<path d="M525 394V448" stroke="#3E616A"/>
+<rect x="551" y="409" width="249" height="32" rx="6" fill="#26515A"/>
+<g font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="15">
+  <text x="569" y="430" fill="#C3F6E8">write_w02_outputs.py</text><text x="838" y="429" fill="#F2FBFA">result.json + report.md</text>
+</g>
+</svg>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1200" height="480" viewBox="0 0 1200 480" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+<title id="t">W02 · A shorter passage with the same scientific claim</title>
+<desc id="d">Illustrative Word passage, not an excerpt from a scored case. The rewrite removes a filler phrase while retaining planned status, 15 mm and citation [1]. The December 2026 leaderboard snapshot shows Quetzal first at 82.33, ahead of 71.33 and 69.67. Bars share a zero baseline and a 100-point scale.</desc>
+<rect x="1" y="1" width="1198" height="478" rx="16" fill="#FAFBFC" stroke="#DFE6E9" stroke-width="1.5"/>
+<g fill="#24675F" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14">
+  <text x="38" y="44">W02 / EDITORIAL PROOF</text><text x="1162" y="44" text-anchor="end">ILLUSTRATIVE PASSAGE</text>
+</g>
+<text x="36" y="83" fill="#182C36" font-weight="700" font-size="35">Cut the cliché. Keep the evidence.</text>
+<rect x="36" y="102" width="550" height="193" rx="12" fill="#FFFCF5" stroke="#E0D9CA"/>
+<rect x="609" y="102" width="555" height="193" rx="12" fill="#F1F9F6" stroke="#C9DED5"/>
+<g fill="#3C484B" font-size="17" font-weight="650">
+  <text x="58" y="133">Original AI-flawed .docx</text><text x="631" y="133" fill="#19584C">Drop-in faithful rewrite</text>
+</g>
+<rect x="467" y="115" width="95" height="27" rx="5" fill="#F1EBDB"/>
+<text x="514" y="134" text-anchor="middle" fill="#655A40" font-size="15" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace">[E02]</text>
+<rect x="56" y="150" width="219" height="30" rx="3" fill="#FFE58A"/>
+<g font-size="20" fill="#292D30"><text x="62" y="172">It is worth noting that</text><text x="58" y="205">we plan to test a 15 mm gap [1].</text></g>
+<path d="M62 177q5 -3 10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0" fill="none" stroke="#A85E26" stroke-width="1.4"/>
+<path d="M275 165H394V222" fill="none" stroke="#BD9D53" stroke-dasharray="3 4"/>
+<rect x="57" y="219" width="507" height="57" rx="7" fill="#FFF" stroke="#E4D7B7"/>
+<path d="M70 232h17v12h-9l-5 4v-4h-3z" stroke="#826A37" fill="none" stroke-width="1.5"/>
+<text x="96" y="244" fill="#765822" font-size="15" font-weight="650">Word comment</text>
+<text x="96" y="265" fill="#524C41" font-size="16">Trim the opener. Keep the test as planned.</text>
+<text x="631" y="178" fill="#142F2A" font-size="22" font-weight="600">We plan to test a 15 mm gap [1].</text>
+<path d="M631 193H1141" stroke="#C8DCD4"/>
+<text x="631" y="215" fill="#376257" font-size="13" letter-spacing="1.1">6-RED-LINE AUDIT MATRIX</text>
+<g fill="#175747" font-size="16" font-weight="600">
+  <text x="631" y="244">Numbers ✓</text><text x="799" y="244">Citations ✓</text><text x="974" y="244">Status Lock ✓</text>
+  <text x="631" y="272">Scope Guard ✓</text><text x="799" y="272">Direction ✓</text><text x="974" y="272">SHA-256 ✓</text>
+</g>
+<rect x="36" y="310" width="1128" height="141" rx="12" fill="#112D37"/>
+<text x="57" y="338" fill="#F2FAF8" font-size="18" font-weight="650">Live leaderboard comparison</text>
+<text x="1139" y="337" text-anchor="end" fill="#B9D0D1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13">DEC 2026 SNAPSHOT</text>
+<path d="M282 348V438 M414.5 348V438 M547 348V438 M679.5 348V438 M812 348V438" stroke="#36505A" stroke-width="1"/>
+<g font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14">
+  <text x="57" y="370" fill="#DCFFF5">#1 W02 Skill (Quetzal)</text><text x="57" y="399" fill="#C7D4DA">#2</text><text x="57" y="428" fill="#C7D4DA">#3</text>
+  <g fill="#2B424C"><rect x="282" y="358" width="530" height="11" rx="5"/><rect x="282" y="387" width="530" height="11" rx="5"/><rect x="282" y="416" width="530" height="11" rx="5"/></g>
+  <rect x="282" y="358" width="436.349" height="11" rx="5" fill="#63DEC0"/><rect x="282" y="387" width="378.049" height="11" rx="5" fill="#A4B6BF"/><rect x="282" y="416" width="369.251" height="11" rx="5" fill="#899FAA"/>
+  <text x="834" y="370" fill="#96F3D9">82.33</text><text x="834" y="399" fill="#DAE5E8">71.33</text><text x="834" y="428" fill="#DAE5E8">69.67</text>
+</g>
+<path d="M907 363h9v29h-9 M916 378h17" fill="none" stroke="#6DAFA1"/>
+<rect x="935" y="360" width="205" height="36" rx="18" fill="#1E4D4C"/>
+<text x="1037" y="383" text-anchor="middle" fill="#A8F6DF" font-size="16" font-weight="650">+11.00 pts lead</text>
+</svg>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+<title id="t">W02 · Faithful scientific rewriting</title>
+<desc id="d">Bohrium AI Product Challenge, December 2026. First of 16 with 82.33 points. All 13 local tests passed. The schematic links a Word comment to a highlighted span while its surrounding paragraphs stay locked.</desc>
+<defs>
+  <linearGradient id="slate" x2="1" y2="1"><stop stop-color="#0B1220"/><stop offset="1" stop-color="#132038"/></linearGradient>
+  <radialGradient id="halo" cx="77%" cy="48%" r="54%"><stop stop-color="#245157" stop-opacity=".65"/><stop offset="1" stop-color="#132038" stop-opacity="0"/></radialGradient>
+  <linearGradient id="bar"><stop stop-color="#51E0C0" stop-opacity=".12"/><stop offset=".32" stop-color="#76F5DF"/><stop offset="1" stop-color="#76F5DF" stop-opacity="0"/></linearGradient>
+  <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#ACD2D6" opacity=".16"/></pattern>
+</defs>
+<rect width="1200" height="340" rx="16" fill="url(#slate)"/>
+<rect width="1200" height="340" rx="16" fill="url(#halo)"/>
+<rect width="1200" height="340" rx="16" fill="url(#dots)"/>
+<rect x="32" y="4" width="1126" height="5" rx="2.5" fill="url(#bar)" opacity=".24"/>
+<rect x="32" y="5" width="1126" height="2" rx="1" fill="url(#bar)"/>
+<g font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14">
+  <rect x="44" y="37" width="62" height="27" rx="5" fill="#173A40" stroke="#37736F"/>
+  <text x="75" y="56" text-anchor="middle" fill="#9CF6E2">W02</text>
+  <text x="123" y="56" fill="#B9C9D8">BOHRIUM AI PRODUCT CHALLENGE · DEC 2026</text>
+</g>
+<g fill="#F8FAFC" font-size="51" font-weight="700">
+  <text x="42" y="128">Faithful scientific</text>
+  <text x="42" y="183">rewriting</text>
+</g>
+<text x="45" y="225" fill="#94A3B8" font-size="21">Edit the marked passage. Preserve the claim.</text>
+<g fill="#142C39" stroke="#36525F">
+  <rect x="44" y="262" width="138" height="42" rx="21"/>
+  <rect x="194" y="262" width="154" height="42" rx="21"/>
+  <rect x="360" y="262" width="178" height="42" rx="21"/>
+</g>
+<g fill="#D9FFF5" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="16" text-anchor="middle">
+  <text x="113" y="289">#1 / 16</text><text x="271" y="289">82.33 pts</text><text x="449" y="289">13/13 tests</text>
+</g>
+<g transform="translate(764 35)">
+  <path d="M0 21V0H22 M364 0H386V21 M386 249V270H364 M22 270H0V249" fill="none" stroke="#668C97"/>
+  <g font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" fill="#ACD7D2">
+    <text x="17" y="21">DOCX / ANNOTATION MAP</text><text x="230" y="256">LOCKED CONTEXT</text>
+  </g>
+  <path d="M51 48H238L263 73V230H51Z" fill="#122C39" stroke="#426774"/>
+  <path d="M40 38H227L252 63V220H40Z" fill="#193644" stroke="#92B8BE" stroke-width="1.5"/>
+  <path d="M227 38V63H252" fill="none" stroke="#92B8BE"/>
+  <path d="M60 65H114 M60 79H198 M60 91H218 M60 104H182 M60 165H200 M60 178H220 M60 191H163" fill="none" stroke="#728F9C" stroke-width="3" stroke-linecap="round"/>
+  <rect x="55" y="117" width="164" height="32" rx="3" fill="#F8D97A"/>
+  <path d="M68 129H193 M68 138H169" stroke="#5C4D2A" stroke-width="3" stroke-linecap="round"/>
+  <path d="M219 133H268V98H286" fill="none" stroke="#75E9CF" stroke-width="2"/>
+  <circle cx="219" cy="133" r="3.5" fill="#75E9CF"/>
+  <rect x="283" y="80" width="85" height="34" rx="6" fill="#183D42" stroke="#70DCC7"/>
+  <text x="325" y="102" text-anchor="middle" fill="#ABF9E8" font-size="15" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace">[E02]</text>
+  <path d="M225 173H236V194H225 M236 184H277V235" fill="none" stroke="#8AA8B4" stroke-dasharray="4 4"/>
+</g>
+</svg>
