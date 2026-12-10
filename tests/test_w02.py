@@ -494,3 +494,72 @@ def test_context_brief_aggregation_and_ai_cliche_warnings(tmp_path: Path) -> Non
     assert any("underscores the importance" in h for h in e04["ai_patterns_remaining"])
 
 
+def test_reject_silent_keep_and_unjustified_keep(tmp_path: Path) -> None:
+    """Verify unchanged rewrites are never silently coerced to keep, while C01/E01 remains exempt."""
+    docx_path = build_synthetic_docx(tmp_path / "C01_silent_keep.docx")
+    extracted = extract_mod.extract_docx(docx_path)
+    by_id = {t["item_id"]: t["clean_text"] for t in extracted["targets"]}
+    rewrites = _make_good_rewrites(extracted)
+
+    # Case A: action='rewrite' on E02 with identical text must FAIL (no silent coerce to keep)
+    for item in rewrites["items"]:
+        if item["item_id"] == "E02":
+            item["action"] = "rewrite"
+            item["rewritten_text"] = by_id["E02"]
+        # Case B: action='keep' on E05 (has yellow highlight mandate, non-C01/E01) must FAIL
+        if item["item_id"] == "E05":
+            item["action"] = "keep"
+            item["rewritten_text"] = by_id["E05"]
+            item["rationale"] = "认为原句还可以所以选择保留不变。"
+
+    audit = audit_mod.audit_fidelity(extracted, rewrites, case_id="C01")
+    assert audit["overall_status"] == "FAIL"
+    e01 = next(c for c in audit["checklist"] if c["item_id"] == "E01")
+    e02 = next(c for c in audit["checklist"] if c["item_id"] == "E02")
+    e05 = next(c for c in audit["checklist"] if c["item_id"] == "E05")
+    assert e01["status"] == "PASS" and e01["action"] == "keep"
+    assert e02["status"] == "FAIL" and any("unchanged_rewrite_not_allowed" in e for e in e02["hard_errors"])
+    assert e05["status"] == "FAIL" and any("unjustified_keep_with_edit_mandate" in e for e in e05["hard_errors"])
+
+
+def test_clause_level_planned_drift_not_masked_by_prior_work() -> None:
+    """Prior-work completed clause in the same paragraph must not mask upgrading author's planned clause."""
+    orig = "前人实验表明传统巡检方法漏检率较高 [1]；本研究拟在二期样机中验证最小 15 mm 裂纹识别能力。"
+    bad_rew = "前人实验表明传统巡检方法漏检率较高 [1]；本研究已验证二期样机具备最小 15 mm 裂纹识别能力。"
+    good_rew = "前人实验表明传统巡检漏检率较高 [1]；本研究拟在二期样机中验证最小 15 mm 裂纹识别能力。"
+
+    ok_bad, errs_bad = audit_mod.check_status_and_modality(orig, bad_rew)
+    assert ok_bad is False
+    assert any("status_drift_planned_to_completed" in e for e in errs_bad)
+
+    ok_good, errs_good = audit_mod.check_status_and_modality(orig, good_rew)
+    assert ok_good is True, errs_good
+
+
+def test_local_binding_catches_cross_clause_citation_and_number_swap() -> None:
+    """Swapping citations or metric numbers across distinct claim clauses must be caught."""
+    orig_zh = "光学相机巡检方案的裂纹检出率为 92.5% [1]；红外热成像模块的夜间误报率为 3.2% [2]。"
+    bad_zh = "光学相机巡检方案的裂纹检出率为 3.2% [2]；红外热成像模块的夜间误报率为 92.5% [1]。"
+    good_zh = "光学相机方案的裂纹检出率达 92.5% [1]；红外热成像模块的夜间误报率为 3.2% [2]。"
+
+    ok_bad_zh, errs_bad_zh = audit_mod.check_local_binding(orig_zh, bad_zh)
+    assert ok_bad_zh is False
+    assert any("local_binding_misattribution" in e for e in errs_bad_zh)
+
+    ok_good_zh, errs_good_zh = audit_mod.check_local_binding(orig_zh, good_zh)
+    assert ok_good_zh is True, errs_good_zh
+
+    orig_en = (
+        "Prior lecture studies examined translanguaging pedagogy in physics classrooms (Lin, 2021). "
+        "Student interviews highlighted formula clarification strategies during laboratory discussions (Wang, 2022)."
+    )
+    bad_en = (
+        "Prior lecture studies examined translanguaging pedagogy in physics classrooms (Wang, 2022). "
+        "Student interviews highlighted formula clarification strategies during laboratory discussions (Lin, 2021)."
+    )
+    ok_bad_en, errs_bad_en = audit_mod.check_local_binding(orig_en, bad_en)
+    assert ok_bad_en is False
+    assert any("local_binding_misattribution" in e for e in errs_bad_en)
+
+
+

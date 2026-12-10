@@ -17,7 +17,7 @@
 1. **`SKILL.md`（入口编排）**：定义 Step 0（强制读取 `/input/case.json`、`task.md`、`input.json` 与 `resources.yaml`）及 5 步执行闭环、状态语义（`success` / `partial` / `unable_to_judge` / `failed`）与异常处理。
 2. **`scripts/extract_docx.py`（DOCX 结构与批注解析器）**：直接解包 `.docx` 解析 `word/document.xml` 与 `word/comments.xml`，完整提取正文、表格、黄色高亮片段、原生批注作者/正文/锚定文本，并将文档顶部作者要求、表格委托、挂载批注、黄色高亮及每个编号段的前后只读上下文（`prev_context` / `next_context`）聚合到每条候选条目（`editorial_brief`），计算 `.docx` 与未编号锁定段 SHA-256，输出紧凑 JSON 与纯文本摘要。
 3. **`references/FIDELITY_REWRITE_RUBRIC.md`（中英双语保真准则与正反例库）**：沉淀六条保真红线、“外科微创 + 语篇衔接”改写原则（优先对黄色高亮与批注病灶精准收紧、保持原学科语体与前后段衔接、不无故大拆句子）、何时优先采用 `keep`（如 `C01/E01`）vs `light_edit` vs `rewrite` 的判别规则，以及中英去 AI 味儿改写正反例。
-4. **`scripts/audit_fidelity.py`（确定性保真审计引擎）**：逐段比对原文与改写稿，执行 8 类确定性核查：① 目标编号齐全与未编号段落零改动守卫；② **可直接替换性前缀检查**（严禁残留 `[E01]`/`E01:` 前缀）；③ **原生 Word 批注回应核验**（有批注的段落须显式回应 `comment_addressed` 并给出 `rationale`）；④ 全部数值/百分比/单位/年份/统计量零增删；⑤ 中英文数字编号与作者-年份引文零增删；⑥ 研究状态与情态力度漂移检测（拦截“计划/拟/示例/可能”误改为“已证明/已完成/必然导致”）；⑦ 方向翻转与例外/零模型丢失检测；⑧ 扩充的中英高频 AI 套话与宏大铺垫残留扫描（对 `action != keep` 给出精准告警，不替代语义判断）。发现任一硬错误即返回非零退出码，驱动模型按精确 `item_id` 自修复。
+4. **`scripts/audit_fidelity.py`（确定性保真审计引擎）**：逐段与按分句比对原文与改写稿，执行 9 类确定性核查：① 目标编号齐全与未编号段落零改动守卫；② **严格 `keep` 豁免守卫**（仅放行 `C01/E01` 显式豁免，绝不静默把未改写的目标段转为 `keep`，有强制高亮/批注委托时拦截无理保留）；③ **可直接替换性前缀检查**（严禁残留 `[E01]`/`E01:` 前缀）；④ **原生 Word 批注回应核验**（有批注的段落须显式回应 `comment_addressed` 并给出 `rationale`）；⑤ 全部数值/百分比/单位/年份/统计量零增删；⑥ 中英文数字编号与作者-年份引文零增删；⑦ **分句级局部归属绑定校验**（防止数值或引文被张冠李戴移花接木到不同主张分句）；⑧ **分句级研究状态与情态力度漂移检测**（按句拆分核查作者主体状态，不被同段引用前人已完成成果掩盖，拦截“计划/拟/示例/可能”升级为“已证明/已完成/必然导致”）；⑨ 方向翻转与例外/零模型丢失检测，以及扩充的中英高频 AI 套话残留扫描（对 `action != keep` 给出精准告警，不替代语义判断）。发现任一硬错误即返回非零退出码，驱动模型按精确 `item_id` 自修复。
 5. **`scripts/write_w02_outputs.py`（交付生成与契约校验器）**：汇总解析锚点、替换稿与核对表，校验 `output_contract` 与统一外层字段，严格以 `allow_nan=False` 输出 `result.json` 与可读 `report.md`。
 
 **复用方式**：将本 Skill 挂载至任意兼容 Agent Harness（如 `/skills/weekly-skill`），只需传入目标 `.docx` 与对应 `input.json`，即可复用于中文、英文或双语科研手稿（支持 `E01`–`E99` 编号段落）。
@@ -33,6 +33,8 @@
   - 趋势方向翻转与丢失例外/零模型锚点（删去“种子质量例外”与“零模型”）：确定性拦截；
   - 未编号段落被意外修改：触发 `unnumbered_scope_violation` 并自动将 `locked_scope_respected` 置为 `false`、状态降级为 `partial`；
   - 改写稿残留 `[E02]`/`E03:` 编号前缀或忽略原段挂载的 Word 批注：确定性拦截（`residual_target_prefix` / `word_comment_unaddressed`）；
+  - 非 `C01/E01` 未改写段落静默回退或带强制修改委托却填 `keep`：确定性拦截（`unchanged_rewrite_not_allowed` / `unjustified_keep_with_edit_mandate`）；
+  - 同段引用前人已完成成果掩盖作者计划升级（分句级检测）以及跨分句张冠李戴调换数值/引文（局部绑定检测）：确定性拦截（`status_drift_planned_to_completed` / `local_binding_misattribution`）；
   - 前后只读上下文（`prev_context`/`next_context`）、表格委托与批注聚合提取，以及中英高频 AI 套话残留精准告警（`不仅如此`、`为……提供了重要参考`、`it is worth noting that`、`plays a pivotal role`、`underscores the importance of`）：全部验证通过。
-- **零外部依赖与打包合规验证**：在 `sys.modules["cv2"] = None` 且 `sys.modules["docx"] = None` 的隔离回归测试及 CLI 子进程端到端调用下全部通过；`pytest -v` 全部 10 项测试通过，`pack_check.py` 打包合规检查通过（7 个文件，零 `__pycache__`/`.pyc`/二进制文件，全部为 UTF-8 文本）。
+- **零外部依赖与打包合规验证**：在 `sys.modules["cv2"] = None` 且 `sys.modules["docx"] = None` 的隔离回归测试及 CLI 子进程端到端调用下全部通过；`pytest -v` 全部 13 项测试通过，`pack_check.py` 打包合规检查通过（7 个文件，零 `__pycache__`/`.pyc`/二进制文件，全部为 UTF-8 文本）。
 - **已知限制**：确定性脚本能够精确守住数值、引文、显式状态/情态漂移与锁定范围，但无法替代大模型对深层语义等价性、隐含引文归属偏移及文风自然度的细粒度判断；遇到原稿信息本身缺失或前后冲突时，脚本与流程会将其记入 `uncertainties` 交由作者复核，而不做猜测性补写。

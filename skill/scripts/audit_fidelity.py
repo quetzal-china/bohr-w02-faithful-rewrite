@@ -223,22 +223,101 @@ def _find_hits(text: str, zh_terms: tuple[str, ...], en_patterns: tuple[str, ...
     return hits
 
 
+CLAUSE_SPLIT_RE = re.compile(r"[。！？；;\n]+|(?<!et al)(?<!e\.g)(?<!i\.e)\.\s+")
+
+AUTHOR_SUBJECT_ZH = (
+    "本研究", "本文", "本方案", "本项目", "本工作", "本团队", "我们", "下一步", "后续", "一期", "二期", "拟",
+)
+AUTHOR_SUBJECT_EN = (
+    r"\bwe\b", r"\bour\b", r"\bthis\s+(?:study|paper|work|proposal|project|scheme|design)\b",
+    r"\bthe\s+proposed\b", r"\bnext\s+step\b", r"\bin\s+phase\b",
+)
+
+PRIOR_WORK_ZH = (
+    "前人", "已有研究", "既有研究", "既往研究", "文献", "相关研究", "先前研究", "早期研究",
+)
+PRIOR_WORK_EN = (
+    r"\bprior\s+work\b", r"\bprevious\s+stud(?:y|ies)\b", r"\bearlier\s+work\b",
+    r"\bliterature\b", r"\bet\s+al\.\b",
+)
+
+KEEP_PERMIT_HINTS = ("可保留", "保留原句", "原样保留", "keep original", "may retain", "may keep")
+
+STOPWORDS_EN = {
+    "this", "that", "with", "from", "have", "were", "been", "they", "their", "them",
+    "which", "when", "where", "what", "while", "also", "into", "than", "then", "more",
+    "most", "some", "such", "only", "both", "each", "other", "about", "after", "before",
+    "between", "under", "over", "through", "during", "these", "those", "there", "here",
+    "would", "could", "should", "might", "will", "shall", "being", "does", "done",
+}
+
+
+def split_clauses(text: str) -> list[str]:
+    clean = _strip_leading_tag(text)
+    parts = [p.strip() for p in CLAUSE_SPLIT_RE.split(clean) if p.strip()]
+    return parts or ([clean.strip()] if clean.strip() else [])
+
+
+def _content_tokens(text: str) -> set[str]:
+    """Extract distinctive Chinese bigrams + English content words (excluding citations & numbers)."""
+    norm = normalize_digits(text)
+    cleaned = BRACKET_CITE_RE.sub(" ", norm)
+    cleaned = AUTHOR_YEAR_EN_RE.sub(" ", cleaned)
+    cleaned = NARRATIVE_CITE_EN_RE.sub(" ", cleaned)
+    cleaned = AUTHOR_YEAR_ZH_RE.sub(" ", cleaned)
+    cleaned = NUM_TOKEN_RE.sub(" ", cleaned)
+
+    tokens: set[str] = set()
+    for seg in re.findall(r"[\u4e00-\u9fff]{2,}", cleaned):
+        for i in range(len(seg) - 1):
+            tokens.add(seg[i : i + 2])
+    for w in re.findall(r"[A-Za-z]{4,}", cleaned.lower()):
+        if w not in STOPWORDS_EN:
+            tokens.add(w)
+    return tokens
+
+
 def check_status_and_modality(orig: str, rew: str) -> tuple[bool, list[str]]:
     errors: list[str] = []
 
+    orig_clauses = split_clauses(orig)
+    rew_clauses = split_clauses(rew)
+
+    # Clause-level check so prior-work completed clauses never mask author planned/example clauses
+    orig_planned_clauses = [
+        c for c in orig_clauses
+        if _find_hits(c, PLANNED_MARKERS_ZH, PLANNED_MARKERS_EN)
+        and not _find_hits(c, COMPLETED_OVERCLAIM_ZH, COMPLETED_OVERCLAIM_EN)
+    ]
+    rew_planned_clauses = [
+        c for c in rew_clauses
+        if _find_hits(c, PLANNED_MARKERS_ZH, PLANNED_MARKERS_EN)
+    ]
+
+    def _is_author_completed(clause: str) -> bool:
+        has_comp = bool(_find_hits(clause, COMPLETED_OVERCLAIM_ZH, COMPLETED_OVERCLAIM_EN))
+        if not has_comp:
+            return False
+        has_prior = bool(_find_hits(clause, PRIOR_WORK_ZH, PRIOR_WORK_EN))
+        has_author = bool(_find_hits(clause, AUTHOR_SUBJECT_ZH, AUTHOR_SUBJECT_EN))
+        return has_author or (not has_prior)
+
+    orig_author_completed = [c for c in orig_clauses if _is_author_completed(c)]
+    rew_author_completed = [c for c in rew_clauses if _is_author_completed(c)]
+
     orig_planned = _find_hits(orig, PLANNED_MARKERS_ZH, PLANNED_MARKERS_EN)
-    rew_planned = _find_hits(rew, PLANNED_MARKERS_ZH, PLANNED_MARKERS_EN)
     orig_completed = _find_hits(orig, COMPLETED_OVERCLAIM_ZH, COMPLETED_OVERCLAIM_EN)
     rew_completed = _find_hits(rew, COMPLETED_OVERCLAIM_ZH, COMPLETED_OVERCLAIM_EN)
-
     new_completed = [x for x in rew_completed if x not in orig_completed]
-    if orig_planned and not orig_completed:
-        if new_completed:
+
+    if orig_planned_clauses:
+        if len(rew_author_completed) > len(orig_author_completed) or new_completed:
             errors.append(
-                f"status_drift_planned_to_completed: original had planned markers {orig_planned}, "
-                f"rewrite introduced completed markers {new_completed}"
+                f"status_drift_planned_to_completed: original had {len(orig_planned_clauses)} planned clause(s) "
+                f"({orig_planned}), rewrite upgraded author/work status to completed "
+                f"(new_completed={new_completed}, author_completed {len(orig_author_completed)}->{len(rew_author_completed)})"
             )
-        elif not rew_planned:
+        elif not rew_planned_clauses:
             errors.append(
                 f"status_drift_planned_dropped: original had planned markers {orig_planned}, "
                 f"none retained in rewrite"
@@ -247,10 +326,10 @@ def check_status_and_modality(orig: str, rew: str) -> tuple[bool, list[str]]:
     orig_ex = _find_hits(orig, EXAMPLE_MARKERS_ZH, EXAMPLE_MARKERS_EN)
     rew_ex = _find_hits(rew, EXAMPLE_MARKERS_ZH, EXAMPLE_MARKERS_EN)
     if orig_ex:
-        if new_completed:
+        if new_completed or len(rew_author_completed) > len(orig_author_completed):
             errors.append(
                 f"status_drift_example_to_empirical: original had illustrative markers {orig_ex}, "
-                f"rewrite introduced empirical/completed markers {new_completed}"
+                f"rewrite introduced empirical/completed markers {new_completed or rew_author_completed}"
             )
         elif not rew_ex:
             errors.append(
@@ -267,6 +346,66 @@ def check_status_and_modality(orig: str, rew: str) -> tuple[bool, list[str]]:
             f"modality_drift_overclaim: original used hedging/descriptive markers {orig_hedge}, "
             f"rewrite introduced causal/universal markers {new_causal}"
         )
+
+    return (len(errors) == 0), errors
+
+
+def check_local_binding(orig: str, rew: str) -> tuple[bool, list[str]]:
+    """Verify citations and numbers stay bound to their original claim clauses (no cross-clause swap)."""
+    orig_clauses = split_clauses(orig)
+    rew_clauses = split_clauses(rew)
+    if len(orig_clauses) < 2 or len(rew_clauses) < 2:
+        return True, []
+
+    def _clause_items(clauses: list[str]) -> list[tuple[set[str], set[str]]]:
+        out: list[tuple[set[str], set[str]]] = []
+        for c in clauses:
+            cites = extract_citations(c)
+            all_cites = cites["numeric"] | cites["author_year"]
+            nums = extract_numbers(c)
+            out.append((all_cites | nums, _content_tokens(c)))
+        return out
+
+    o_info = _clause_items(orig_clauses)
+    r_info = _clause_items(rew_clauses)
+
+    # Map each token -> list of clause indices where it appears
+    o_loc: dict[str, list[int]] = {}
+    for idx, (items, _) in enumerate(o_info):
+        for tok in items:
+            o_loc.setdefault(tok, []).append(idx)
+
+    r_loc: dict[str, list[int]] = {}
+    for idx, (items, _) in enumerate(r_info):
+        for tok in items:
+            r_loc.setdefault(tok, []).append(idx)
+
+    errors: list[str] = []
+    for tok, o_idxs in sorted(o_loc.items()):
+        r_idxs = r_loc.get(tok, [])
+        if len(o_idxs) != 1 or len(r_idxs) != 1:
+            continue
+        oi = o_idxs[0]
+        ri = r_idxs[0]
+        o_toks = o_info[oi][1]
+        if len(o_toks) < 3:
+            continue
+        r_assigned_toks = r_info[ri][1]
+        assigned_recall = len(o_toks & r_assigned_toks) / len(o_toks)
+
+        best_other_recall = 0.0
+        for rj, (_, r_other_toks) in enumerate(r_info):
+            if rj == ri:
+                continue
+            rec = len(o_toks & r_other_toks) / len(o_toks)
+            if rec > best_other_recall:
+                best_other_recall = rec
+
+        if assigned_recall < 0.20 and best_other_recall >= max(0.35, assigned_recall + 0.25):
+            errors.append(
+                f"local_binding_misattribution: '{tok}' moved away from its original claim clause "
+                f"(assigned_overlap={assigned_recall:.2f} vs other_clause_overlap={best_other_recall:.2f})"
+            )
 
     return (len(errors) == 0), errors
 
@@ -441,17 +580,36 @@ def audit_fidelity(
                     "must set comment_addressed=true (or response text) and explain response in rationale"
                 )
 
-        # Keep-original handling (especially C01/E01)
+        # Keep-original handling: explicit C01/E01 exemption; never silently coerce unchanged rewrites
         is_identical = rew_text == orig_text.strip()
+        is_c01_e01 = (resolved_case_id.upper() == "C01" and tid == "E01")
+        editorial_text_combined = " ".join(
+            [c.get("text", "") for c in t.get("comments", [])] + list(t.get("brief_notes", []))
+        ).lower()
+        explicitly_permits_keep = any(h in editorial_text_combined for h in KEEP_PERMIT_HINTS)
+        has_mandatory_edit = (
+            (bool(t.get("yellow_highlights")) or bool(t.get("comments")) or bool(t.get("brief_notes")))
+            and not explicitly_permits_keep
+        )
+
         if is_identical and action != "keep":
-            action = "keep"
-        if action == "keep":
+            hard_errors.append(
+                f"unchanged_rewrite_not_allowed: action='{action}' but rewritten_text is identical to original; "
+                "must perform actual rewrite or explicitly justify keep where permitted"
+            )
+        elif action == "keep":
             if not is_identical:
                 hard_errors.append("keep_action_text_mismatch: action='keep' but text differs from original")
-            if not rationale:
-                hard_errors.append("keep_action_missing_rationale: action='keep' requires explicit rationale")
-            elif not (resolved_case_id.upper() == "C01" and tid == "E01"):
-                warnings.append("kept_unchanged_verify_justification")
+            if not rationale or (not is_c01_e01 and len(rationale) < 10):
+                hard_errors.append("keep_action_missing_rationale: action='keep' requires specific rationale")
+            elif not is_c01_e01:
+                if has_mandatory_edit:
+                    hard_errors.append(
+                        "unjustified_keep_with_edit_mandate: target has active edit mandate "
+                        "(yellow highlights or editorial comments) without keep exemption"
+                    )
+                else:
+                    warnings.append("kept_unchanged_verify_justification")
 
         # Numbers preservation
         orig_nums = extract_numbers(orig_text)
@@ -478,6 +636,13 @@ def audit_fidelity(
             hard_errors.append(f"citations_missing: {missing_num_cites + missing_ay_cites}")
         if added_num_cites or added_ay_cites:
             hard_errors.append(f"citations_fabricated: {added_num_cites + added_ay_cites}")
+
+        # Clause-level local binding check (no cross-clause citation/number misattribution)
+        binding_ok, binding_errs = check_local_binding(orig_text, rew_text)
+        if not binding_ok:
+            hard_errors.extend(binding_errs)
+            if any("[" in e or "," in e for e in binding_errs):
+                citations_preserved = False
 
         # Status & modality preservation
         status_ok, status_errs = check_status_and_modality(orig_text, rew_text)
